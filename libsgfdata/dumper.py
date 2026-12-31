@@ -23,11 +23,15 @@ def _unconv(b, k, v):
     else:
         return str(v)
 
-#fixme: ensure dumper doesn't allow, or warns about dumping lines that dont have line breaks
 def _dump_line(block, line):
-    return ",".join("%s=%s" % (k,_unconv(block, k, v))
-                    for k,v in line.items()
-                    if str(v) and not pd.isnull(v))
+    fields = []
+    for k, v in line.items():
+        if str(v) and not pd.isnull(v):
+            # Keep each SGF record on one line without joining words in values.
+            key = "".join(str(k).splitlines())
+            value = " ".join(_unconv(block, k, v).splitlines())
+            fields.append(f"{key}={value}")
+    return ",".join(fields)
 
 def _dump_raw(sections, output_filename=None, *arg, **kw):
     if isinstance(output_filename, str):
