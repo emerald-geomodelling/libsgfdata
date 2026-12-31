@@ -1,4 +1,5 @@
 import datetime
+import io
 import os.path
 import pytest
 
@@ -7,6 +8,16 @@ import libsgfdata as sgf
 basepath = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "examples", "data")
 
 class TestParse:
+    @pytest.mark.parametrize("newline", ["\n", "\r", "\r\n"])
+    def test_dump_embedded_newlines(self, newline):
+        sections = sgf.parse(io.BytesIO(b"$\nSITE=above\n#\nD=1\n"))
+        sections[0]["main"][0] = {f"SI{newline}TE": f"above{newline}ground"}
+        output = io.BytesIO()
+        sgf.dump(sections, output)
+
+        output.seek(0)
+        assert sgf.parse(output)[0]["main"] == [{"SITE": "above ground"}]
+
     def test_parse(self):
         for name in os.listdir(basepath):
             d = sgf.parse(os.path.join(basepath, name))
